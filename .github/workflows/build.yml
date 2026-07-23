@@ -1,0 +1,112 @@
+name: Build Orange Pi 3B Image
+
+on:
+  workflow_dispatch:      # 手动触发
+    inputs:
+      board:
+        description: 'Target board'
+        required: true
+        default: 'orangepi3b'
+      branch:
+        description: 'Kernel branch (legacy=5.10 / current=6.6)'
+        required: true
+        default: 'legacy'
+      release:
+        description: 'Debian/Ubuntu release'
+        required: true
+        default: 'bookworm'
+      desktop:
+        description: 'Build desktop image (yes/no)'
+        default: 'yes'
+      desktop_env:
+        description: 'Desktop environment (gnome/xfce/mate)'
+        default: 'gnome'
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout config
+        uses: actions/checkout@v4
+        with:
+          path: config
+
+      - name: Free disk space (remove preinstalled bloat)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache /usr/local/lib/android
+          df -h /
+
+      - name: Clone orangepi-build (shallow)
+        run: |
+          git clone --depth 1 \
+            https://github.com/orangepi-xunlong/orangepi-build.git \
+            /opt/orangepi-build
+
+      - name: Setup userpatches
+        run: |
+          cp -r $GITHUB_WORKSPACE/config/userpatches /opt/orangepi-build/userpatches
+          echo "=== userpatches content ==="
+          find /opt/orangepi-build/userpatches -type f
+
+      - name: Install host dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            ccache debootstrap device-tree-compiler \
+            gcc-arm-linux-gnueabihf libc6-dev-armhf-cross \
+            pv qemu-user-static u-boot-tools uuid-dev \
+            libncurses-dev python3-dev swig \
+            f2fs-tools aptly aria2 dosfstools \
+            bison flex libssl-dev cpio \
+            python2 python3-distutils gdisk \
+            gcc-riscv64-linux-gnu \
+            systemd-container qemu-utils \
+            xz-utils pixz pigz lzop lz4
+
+      - name: Build image
+        run: |
+          cd /opt/orangepi-build
+          # Hard limit ccache to 500MB
+          ccache -M 500M
+          
+          # Non-interactive build
+          sudo ./build.sh \
+            BOARD=${{ inputs.board }} \
+            BRANCH=${{ inputs.branch }} \
+            RELEASE=${{ inputs.release }} \
+            BUILD_OPT=image \
+            BUILD_DESKTOP=${{ inputs.desktop }} \
+            DESKTOP_ENVIRONMENT=${{ inputs.desktop_env }} \
+            DESKTOP_APPGROUPS_SELECTED="3dsupport,internet,browsers,desktop_tools" \
+            EXTRAWIFI=yes \
+            WIREGUARD=no \
+            USEALLCORES=yes \
+            PLYMOUTH=yes \
+            KERNEL_CONFIGURE=no \
+            CLEAN_LEVEL="oldcache"
+        env:
+          CCACHE_DIR: /tmp/ccache
+
+      - name: Collect build artifacts
+        run: |
+          mkdir -p $GITHUB_WORKSPACE/output
+          # Find and copy the image
+          img=$(find /opt/orangepi-build/output/images -name "*.img" -o -name "*.img.xz" 2>/dev/null | head -5)
+          if [ -n "$img" ]; then
+            cp -v $img $GITHUB_WORKSPACE/output/ 2>/dev/null || true
+          fi
+          # Also copy debs as bonus artifacts
+          mkdir -p $GITHUB_WORKSPACE/output/debs
+          cp -r /opt/orangepi-build/output/debs/* $GITHUB_WORKSPACE/output/debs/ 2>/dev/null || true
+          echo "=== Output content ==="
+          find $GITHUB_WORKSPACE/output -type f -size +1M 2>/dev/null | head -20
+
+      - name: Upload image
+        uses: actions/upload-artifact@v4
+        with:
+          name: orangepi3b-image-bookworm
+          path: ${{ github.workspace }}/output/
+          retention-days: 90
+          compression-level: 0
