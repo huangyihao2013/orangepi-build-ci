@@ -1,27 +1,11 @@
-# Orange Pi Build CI
+# Orange Pi Build CI — 个人测试用途
 
-**This repo is for personal testing/CI purposes only.**
+**本仓库仅供个人测试/CI 验证使用，不提供可供下载使用的镜像。**
+**DO NOT download or use the images from this repo. They are for personal testing only.**
 
-This repository contains a GitHub Actions workflow to build Orange Pi OS images.  
-The build system is from [orangepi-xunlong/orangepi-build](https://github.com/orangepi-xunlong/orangepi-build).
+此仓库包含一个 GitHub Actions workflow，用于自动编译 Orange Pi OS 镜像。
+构建系统来自 [orangepi-xunlong/orangepi-build](https://github.com/orangepi-xunlong/orangepi-build)。
+本仓库不提供任何可用的镜像文件，不保证编译产物的可用性，不对任何使用后果负责。
 
-Built images and debs are provided as-is, with no warranty of any kind.  
-Use at your own risk.
-
-## How to trigger a build
-
-1. Go to the **Actions** tab
-2. Select **Build Orange Pi 3B Image**
-3. Click **Run workflow** → configure options → **Run workflow**
-4. Wait ~1.5–3 hours for the build to finish
-5. Download the image from the artifact link
-
-## Targets
-
-| Board | Kernel | Desktop | Notes |
-|-------|--------|---------|-------|
-| Orange Pi 3B | 5.10 (legacy) | GNOME (Wayland) | Panfrost GPU enabled |
-
-## License
-
-See [orangepi-build](https://github.com/orangepi-xunlong/orangepi-build) for original licensing.
+**请不要下载本仓库编译的镜像文件到您的设备上使用。**
+**Please do NOT flash or deploy any images built from this repository.**
