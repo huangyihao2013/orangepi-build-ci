@@ -14,13 +14,7 @@ on:
       release:
         description: 'Debian/Ubuntu release'
         required: true
-        default: 'bookworm'
-      desktop:
-        description: 'Build desktop image (yes/no)'
-        default: 'yes'
-      desktop_env:
-        description: 'Desktop environment (gnome/xfce/mate)'
-        default: 'gnome'
+        default: 'jammy'
 
 jobs:
   build:
@@ -77,8 +71,8 @@ jobs:
             BRANCH=${{ inputs.branch }} \
             RELEASE=${{ inputs.release }} \
             BUILD_OPT=image \
-            BUILD_DESKTOP=${{ inputs.desktop }} \
-            DESKTOP_ENVIRONMENT=${{ inputs.desktop_env }} \
+            BUILD_DESKTOP=yes \
+            DESKTOP_ENVIRONMENT=kde-plasma \
             DESKTOP_APPGROUPS_SELECTED="3dsupport,internet,browsers,desktop_tools" \
             EXTRAWIFI=yes \
             WIREGUARD=no \
@@ -106,7 +100,7 @@ jobs:
       - name: Upload image
         uses: actions/upload-artifact@v4
         with:
-          name: orangepi3b-image-bookworm
+          name: orangepi3b-image-jammy-kde
           path: ${{ github.workspace }}/output/
           retention-days: 90
           compression-level: 0

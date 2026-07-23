@@ -1,0 +1,33 @@
+/*
+ * Device Tree Overlay for Orange Pi 3B - Raspberry Pi 7" DSI Touchscreen
+ *
+ * Enables DSI1 and the Raspberry Pi 7" touchscreen panel + FT5426 touch
+ * Nodes already exist in rk3566-orangepi-3b.dts but are status="disabled".
+ */
+
+/dts-v1/;
+/plugin/;
+
+/ {
+	fragment@0 {
+		target = <&i2c1>;
+		__overlay__ {
+			status = "okay";
+
+			raspits_panel: raspits-panel@45 {
+				status = "okay";
+			};
+
+			raspits_touch_ft5426: raspits-touch-ft5426@38 {
+				status = "okay";
+			};
+		};
+	};
+
+	fragment@1 {
+		target = <&dsi1>;
+		__overlay__ {
+			status = "okay";
+		};
+	};
+};
